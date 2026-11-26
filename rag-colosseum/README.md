@@ -1,13 +1,15 @@
 # RAG Colosseum
 
-FastAPI retrieval service over the supplied 50-passage technical knowledge base.
+A FastAPI retrieval service over the supplied 50-passage technical knowledge base.
 
 ## Stack
 
-- Embeddings: `sentence-transformers/all-MiniLM-L6-v2` through FastEmbed (ONNX Runtime)
-- Vector search: normalized NumPy dot product (50 passages; no separate vector database required)
+- Embeddings: `sentence-transformers/all-MiniLM-L6-v2` through FastEmbed / ONNX Runtime
+- Retrieval: dense cosine similarity combined with BM25 lexical retrieval
+- Reranking: sentence-level semantic and query-focus scoring
+- Vector storage: in-memory NumPy matrices (the corpus contains only 50 passages)
 - API: FastAPI + Uvicorn
-- LLM: none; answers are extracted from source sentences
+- LLM: none; answers are extractive and grounded in source sentences
 
 ## API
 
@@ -24,14 +26,14 @@ Response:
 
 ```json
 {
-  "answer": "The extracted factual sentence.",
-  "sources": [0, 2],
-  "scores": [0.8821, 0.7134],
-  "confidence": 0.88
+  "answer": "Network partitions cause the minority partition to stop accepting writes.",
+  "sources": [0],
+  "scores": [0.82],
+  "confidence": 0.78
 }
 ```
 
-When abstaining, `answer` is `null` and `sources` and `scores` are empty arrays.
+The scores above are illustrative. Runtime values are the hybrid reranker scores, ordered from most to least relevant. Sources are zero-based passage indexes. When abstaining, `answer` is `null` and `sources` and `scores` are empty arrays.
 
 ## Local run
 
@@ -40,8 +42,17 @@ pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 10000
 ```
 
-The embedding model downloads on first startup.
+The embedding model downloads on first startup. The `/health` endpoint reports readiness and the number of indexed passages and sentences.
+
+## Tests
+
+Run the deterministic retrieval tests with:
+
+```bash
+pip install pytest
+pytest -q
+```
 
 ## Render
 
-Create a Web Service from this repository, select the Docker runtime, and use the free instance for initial testing. Render supplies the `PORT` environment variable; the Docker command uses it automatically.
+Create a Web Service from this repository, select the Docker runtime, and set the Root Directory to `rag-colosseum`. Leave Dockerfile Path as `Dockerfile`. Render supplies the `PORT` environment variable; the Docker command uses it automatically.
