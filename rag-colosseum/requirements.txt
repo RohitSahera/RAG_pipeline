@@ -1,0 +1,4 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+fastembed>=0.7.0,<0.8
+numpy<2
